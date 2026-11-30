@@ -4,9 +4,7 @@ RespiraTrack adalah aplikasi web yang memperkirakan laju pernapasan dari perubah
 
 ## URL Aplikasi
 
-**URL:** _Diisi setelah aplikasi berhasil di-deploy._
-
-**Repository:**  
+**URL:** https://juliani23.github.io/respirasi-123140029/
 
 
 ## Cara Menggunakan
