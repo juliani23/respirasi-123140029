@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#221A18">
+  <title>RespiraTrack — Respiratory Tracking</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="#">
+    <span class="brand-icon">R</span>
+    <span><small>IF25-40305 · TUGAS 3</small><b>RespiraTrack</b></span>
+  </a>
+  <div class="top-actions">
+    <span class="connection"><i id="cameraDot"></i><span id="cameraStatus">Kamera belum aktif</span></span>
+  </div>
+</header>
+
+<main class="container">
+  <section class="hero">
+    <div>
+      <p class="overline">REAL-TIME COMPUTER VISION / 01</p>
+      <h1>Respiratory Tracking<br><em>dari Gerak Bahu</em></h1>
+      <p class="hero-copy">Melacak pergerakan bahu, membentuk sinyal pernapasan, dan memperkirakan laju napas secara langsung.</p>
+    </div>
+    <div class="privacy"><span>●</span> PROSES LOKAL · VIDEO TIDAK DIREKAM</div>
+  </section>
+
+  <section class="card setup-card">
+    <div class="section-heading">
+      <div><p class="overline">01 — SESSION CONTROL</p><h2>Pengaturan pengukuran</h2></div>
+      <span class="tag">LIVE MONITORING</span>
+    </div>
+    <div class="setup-grid">
+      <label class="field">Metode tracking
+        <select id="methodSelect">
+          <option value="pose">Metode B · Pose Landmarker</option>
+          <option value="classic">Metode A · Template Matching (klasik)</option>
+        </select>
+      </label>
+      <label class="field">Sumber kamera
+        <select id="cameraSelect">
+          <option value="user">Kamera depan / default</option>
+          <option value="environment">Kamera belakang</option>
+        </select>
+      </label>
+      <div class="camera-controls">
+        <button id="cameraStart" class="button gold">Aktifkan kamera</button>
+        <button id="cameraStop" class="button outline" disabled>Matikan kamera</button>
+      </div>
+    </div>
+
+    <div id="poseTools" class="model-tools">
+      <div class="model-indicator"><span id="modelDot"></span><span id="modelStatus">Model Pose belum dimuat</span></div>
+      <button id="retryPose" class="button small outline hidden" type="button">Muat ulang model</button>
+    </div>
+
+    <div id="classicSetup" class="classic-setup hidden">
+      <p class="helper">Pilih satu patch kecil dengan tekstur yang jelas pada masing-masing bahu. Klik tombol di bawah, lalu klik-seret kotak pada video.</p>
+      <div class="button-row">
+        <button id="selectLeft" class="button burgundy" disabled>Pilih patch kiri</button>
+        <button id="selectRight" class="button burgundy" disabled>Pilih patch kanan</button>
+      </div>
+      <p id="classicSelectionState" class="selection-state">Patch kiri dan kanan belum dipilih.</p>
+    </div>
+
+    <div class="tracking-controls">
+      <button id="trackingStart" class="button gold" disabled>Mulai tracking</button>
+      <button id="trackingStop" class="button outline" disabled>Hentikan tracking</button>
+      <button id="clearData" class="button ghost" disabled>Reset data</button>
+    </div>
+    <div id="statusBox" class="status-box" role="status" aria-live="polite">Aktifkan kamera terlebih dahulu. Pastikan browser mengizinkan akses kamera.</div>
+  </section>
+
+  <section class="main-grid">
+    <article class="card video-card">
+      <div class="section-heading">
+        <div><p class="overline">02 — CAMERA INPUT</p><h2>Video dan pelacakan</h2></div>
+        <span class="live-label"><i></i> LIVE FEED</span>
+      </div>
+      <div class="video-frame">
+        <video id="video" autoplay muted playsinline></video>
+        <canvas id="overlay"></canvas>
+        <div id="videoPlaceholder" class="video-placeholder">
+          <div class="camera-symbol">◉</div>
+          <b>Kamera belum aktif</b>
+          <span>Tekan “Aktifkan kamera” untuk memulai.</span>
+        </div>
+        <div id="selectionHint" class="selection-hint hidden">Klik dan seret kotak pada bahu.</div>
+      </div>
+      <div class="video-meta"><span id="trackingMethodLabel">Metode: Pose Landmarker</span><span id="fpsLabel">— FPS</span></div>
+      <p class="helper camera-hint">Duduk tegak dan rileks. Letakkan kamera sejajar bahu, sekitar 0,8–1,5 meter, serta tampilkan kedua bahu secara utuh.</p>
+    </article>
+
+    <article class="card result-card">
+      <div class="section-heading">
+        <div><p class="overline">03 — BREATH RATE</p><h2>Hasil estimasi</h2></div>
+        <span class="tag">BPM</span>
+      </div>
+      <div class="bpm-panel">
+        <div class="bpm-line"><strong id="bpmValue">—</strong><span>napas / menit</span></div>
+        <p id="bpmStatus">Menunggu data tracking</p>
+      </div>
+      <div class="stat-list">
+        <div><span>Siklus terdeteksi</span><b id="cycleCount">0</b></div>
+        <div><span>Durasi data</span><b id="durationValue">0 dtk</b></div>
+        <div><span>Kualitas sinyal</span><b id="qualityValue">Belum tersedia</b></div>
+        <div><span>Jumlah sampel</span><b id="sampleCount">0</b></div>
+      </div>
+      <p class="medical-note">Estimasi eksperimental, bukan alat diagnosis medis. Tunggu beberapa siklus napas sebelum membaca hasil.</p>
+    </article>
+  </section>
+
+  <section class="card chart-card">
+    <div class="section-heading">
+      <div><p class="overline">04 — SIGNAL ANALYSIS</p><h2>Sinyal pernapasan</h2></div>
+      <span class="tag">WINDOW 30 SEC</span>
+    </div>
+    <div class="legend">
+      <span><i class="raw-line"></i>Setelah detrending</span>
+      <span><i class="filtered-line"></i>Setelah filter dan smoothing</span>
+    </div>
+    <canvas id="signalChart" height="230"></canvas>
+    <div class="chart-footer"><span>Waktu →</span><span id="signalInfo">Sinyal muncul ketika tracking berjalan.</span></div>
+  </section>
+
+  <section class="tips-grid">
+    <article class="tip"><b>01</b><div><h3>Postur</h3><p>Duduk tegak, rileks, dan hindari berbicara selama pengukuran.</p></div></article>
+    <article class="tip"><b>02</b><div><h3>Framing</h3><p>Kedua bahu harus terlihat, tidak terpotong, dan tidak tertutup benda.</p></div></article>
+    <article class="tip"><b>03</b><div><h3>Pencahayaan</h3><p>Gunakan cahaya merata agar bahu dan fitur pakaian terlihat jelas.</p></div></article>
+  </section>
+
+  <footer>RESPIRATRACK · IF25-40305 · PEMROSESAN VIDEO DI PERANGKAT PENGGUNA</footer>
+</main>
+<script type="module" src="./js/app.js"></script>
+</body>
+</html>
