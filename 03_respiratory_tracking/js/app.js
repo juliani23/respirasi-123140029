@@ -449,6 +449,12 @@ $("trackingStop").addEventListener("click", stopTracking);
 $("clearData").addEventListener("click", resetData);
 $("selectLeft").addEventListener("click", () => beginPatchSelection("left"));
 $("selectRight").addEventListener("click", () => beginPatchSelection("right"));
+
+// Menghubungkan interaksi mouse dengan proses pemilihan patch.
+overlay.addEventListener("pointerdown", onPointerDown);
+overlay.addEventListener("pointermove", onPointerMove);
+overlay.addEventListener("pointerup", onPointerUp);
+
 $("retryPose").addEventListener("click", loadPoseWithoutStoppingCamera);
 method.addEventListener("change", changeMethod);
 
